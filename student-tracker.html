@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Attendance Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .status.info { background: #e3f2fd; color: #1976d2; }
+        .status.success { background: #e8f5e9; color: #388e3c; }
+        .status.error { background: #ffebee; color: #d32f2f; }
+        .status.warning { background: #fff3e0; color: #f57c00; }
+
+        .camera-container {
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #000;
+            margin-bottom: 30px;
+        }
+
+        #video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 400px;
+            border: 3px solid #4caf50;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 15px 40px;
+            font-size: 1.2em;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .result-card {
+            display: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+
+        .result-card.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .student-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .info-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .info-label {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: #4caf50;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        canvas {
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📸 Attendance Tracker</h1>
+        
+        <div id="status" class="status"></div>
+
+        <div class="camera-container">
+            <video id="video" autoplay playsinline></video>
+            <div class="overlay"></div>
+        </div>
+
+        <canvas id="canvas"></canvas>
+
+        <div class="button-container">
+            <button id="trackBtn" class="btn-primary">
+                🎯 Track My Attendance
+            </button>
+            <button id="resetBtn" class="btn-secondary" style="display: none;">
+                🔄 Track Another
+            </button>
+        </div>
+
+        <div id="result" class="result-card">
+            <h2>✅ Attendance Marked!</h2>
+            <div class="student-info">
+                <div class="info-item">
+                    <div class="info-label">Name</div>
+                    <div class="info-value" id="studentName">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Roll Number</div>
+                    <div class="info-value" id="rollNumber">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Department</div>
+                    <div class="info-value" id="department">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Year</div>
+                    <div class="info-value" id="year">-</div>
+                </div>
+            </div>
+            <div class="confidence-bar">
+                <div id="confidenceFill" class="confidence-fill">
+                    <span id="confidenceText">0%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const trackBtn = document.getElementById('trackBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const status = document.getElementById('status');
+        const result = document.getElementById('result');
+
+        let stream = null;
+        let currentSession = null;
+
+        // Initialize camera
+        async function initCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        facingMode: 'user'
+                    } 
+                });
+                video.srcObject = stream;
+                showStatus('Camera ready! Click "Track My Attendance" to mark your attendance.', 'info');
+            } catch (error) {
+                showStatus('❌ Camera access denied. Please allow camera access.', 'error');
+                console.error('Camera error:', error);
+            }
+        }
+
+        // Get active session
+        async function getActiveSession() {
+            try {
+                const response = await fetch(`${API_URL}/api/sessions`);
+                const sessions = await response.json();
+                // Accept scheduled or ongoing sessions
+                const activeSessions = sessions.filter(s => 
+                    s.status === 'ongoing' || s.status === 'scheduled'
+                );
+                
+                if (activeSessions.length > 0) {
+                    currentSession = activeSessions[0];
+                    return currentSession;
+                }
+                return null;
+            } catch (error) {
+                console.error('Failed to get session:', error);
+                return null;
+            }
+        }
+
+        // Show status message
+        function showStatus(message, type = 'info') {
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+        }
+
+        // Track attendance
+        async function trackAttendance() {
+            trackBtn.disabled = true;
+            showStatus('📸 Capturing your photo...', 'info');
+
+            // Get active session
+            const session = await getActiveSession();
+            if (!session) {
+                showStatus('⚠️ No active session found. Please ask your professor to start a session.', 'warning');
+                trackBtn.disabled = false;
+                return;
+            }
+
+            // Capture photo
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0);
+            
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+
+            showStatus('🔍 Recognizing your face...', 'info');
+
+            // Send to backend
+            try {
+                const formData = new FormData();
+                formData.append('session_id', session.id);
+                formData.append('image', blob, 'attendance.jpg');
+                formData.append('device_id', 'kiosk_01');
+
+                const response = await fetch(`${API_URL}/api/attendance/mark`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'present' || data.status === 'duplicate') {
+                    // Show success
+                    document.getElementById('studentName').textContent = data.student.name;
+                    document.getElementById('rollNumber').textContent = data.student.roll_number;
+                    document.getElementById('department').textContent = data.student.department || '-';
+                    document.getElementById('year').textContent = data.student.year || '-';
+                    
+                    const confidence = Math.round(data.confidence * 100);
+                    document.getElementById('confidenceText').textContent = `${confidence}% Match`;
+                    document.getElementById('confidenceFill').style.width = `${confidence}%`;
+
+                    result.classList.add('show');
+                    
+                    if (data.status === 'duplicate') {
+                        showStatus('✅ Welcome back! Your attendance was already marked.', 'success');
+                    } else {
+                        showStatus('✅ Attendance marked successfully!', 'success');
+                    }
+
+                    trackBtn.style.display = 'none';
+                    resetBtn.style.display = 'inline-block';
+
+                } else if (data.status === 'no_match') {
+                    showStatus('❌ Face not recognized. Please contact your professor.', 'error');
+                    trackBtn.disabled = false;
+                } else if (data.status === 'low_confidence') {
+                    showStatus('⚠️ Low confidence match. Please try again with better lighting.', 'warning');
+                    trackBtn.disabled = false;
+                } else {
+                    showStatus('❌ ' + data.message, 'error');
+                    trackBtn.disabled = false;
+                }
+
+            } catch (error) {
+                console.error('Attendance error:', error);
+                showStatus('❌ Failed to mark attendance. Please try again.', 'error');
+                trackBtn.disabled = false;
+            }
+        }
+
+        // Reset for next student
+        function reset() {
+            result.classList.remove('show');
+            trackBtn.style.display = 'inline-block';
+            resetBtn.style.display = 'none';
+            trackBtn.disabled = false;
+            showStatus('Camera ready! Click "Track My Attendance" to mark your attendance.', 'info');
+        }
+
+        // Event listeners
+        trackBtn.addEventListener('click', trackAttendance);
+        resetBtn.addEventListener('click', reset);
+
+        // Initialize
+        initCamera();
+        getActiveSession();
+    </script>
+</body>
+</html>

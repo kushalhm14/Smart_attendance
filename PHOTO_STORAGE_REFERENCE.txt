@@ -1,0 +1,199 @@
+╔═══════════════════════════════════════════════════════════════════╗
+║         📸 PHOTO STORAGE - QUICK REFERENCE                        ║
+╚═══════════════════════════════════════════════════════════════════╝
+
+┌───────────────────────────────────────────────────────────────────┐
+│ WHERE ARE PHOTOS STORED?                                          │
+└───────────────────────────────────────────────────────────────────┘
+
+📁 Physical Files (for viewing):
+   Location: photos/students/ROLLNUMBER/
+   Files:    profile.jpg, photo_1.jpg, photo_2.jpg, etc.
+   Size:     ~50 KB per photo
+   Total:    5 photos per student
+
+💾 Database Embeddings (for recognition):
+   Table:    face_embeddings
+   Format:   Encrypted 512D binary vectors
+   Size:     ~2 KB per embedding
+   Total:    5 embeddings per student
+
+┌───────────────────────────────────────────────────────────────────┐
+│ FOLDER STRUCTURE                                                   │
+└───────────────────────────────────────────────────────────────────┘
+
+Smart_Attendance_system/
+└── photos/
+    └── students/
+        ├── R22EI001/
+        │   ├── profile.jpg      (displayed in UI)
+        │   ├── photo_1.jpg      (training image)
+        │   ├── photo_2.jpg      (training image)
+        │   ├── photo_3.jpg      (training image)
+        │   ├── photo_4.jpg      (training image)
+        │   └── photo_5.jpg      (training image)
+        ├── R22EI002/
+        └── R22EI003/
+
+┌───────────────────────────────────────────────────────────────────┐
+│ HOW IT WORKS                                                       │
+└───────────────────────────────────────────────────────────────────┘
+
+REGISTRATION FLOW:
+  1. Capture 5 photos with camera                    → Memory
+  2. Save photos to disk                             → photos/students/
+  3. Generate face embeddings (DeepFace Facenet512)  → 512D vectors
+  4. Encrypt embeddings (AES-256-GCM)                → Binary data
+  5. Store in database                               → face_embeddings table
+  6. Link profile.jpg to student record              → students.photo_path
+
+ATTENDANCE FLOW:
+  1. Live camera capture                             → Live frame
+  2. Generate live embedding                         → 512D vector
+  3. Compare with database embeddings (NOT photos!)  → Cosine similarity
+  4. Match found → Mark attendance                   → 60% threshold
+
+┌───────────────────────────────────────────────────────────────────┐
+│ UI DISPLAY                                                         │
+└───────────────────────────────────────────────────────────────────┘
+
+Student Management Table:
+  ┌─────┬──────────┬────────┬──────────┐
+  │ 👤  │ Roll No  │ Name   │ Email    │
+  ├─────┼──────────┼────────┼──────────┤
+  │ 🖼️  │ R22EI001 │ John   │ john@... │ ← Profile photo shown
+  │ 📸✅ │ R22EI002 │ Jane   │ jane@... │ ← Has embeddings, no photo file
+  │ 📸❌ │ R22EI003 │ Bob    │ bob@...  │ ← No embeddings or photos
+  └─────┴──────────┴────────┴──────────┘
+
+┌───────────────────────────────────────────────────────────────────┐
+│ COMMANDS                                                           │
+└───────────────────────────────────────────────────────────────────┘
+
+View all photos for a student:
+  PS> ls photos\students\R22EI001\
+
+Check photo count:
+  PS> (ls photos\students\R22EI001\).Count
+
+Check total disk usage:
+  PS> (Get-ChildItem photos -Recurse | Measure-Object Length -Sum).Sum / 1MB
+
+Backup photos:
+  PS> Copy-Item -Recurse photos photos_backup_$(Get-Date -Format 'yyyyMMdd')
+
+┌───────────────────────────────────────────────────────────────────┐
+│ DATABASE SCHEMA                                                    │
+└───────────────────────────────────────────────────────────────────┘
+
+students table:
+  ┌────────────┬─────────────┬────────────┬──────────────────────────┐
+  │ id         │ roll_number │ first_name │ photo_path               │
+  ├────────────┼─────────────┼────────────┼──────────────────────────┤
+  │ 059337fa...│ R22EI001    │ John       │ photos/students/R22...   │
+  └────────────┴─────────────┴────────────┴──────────────────────────┘
+
+face_embeddings table:
+  ┌────────────┬─────────────┬──────────────────┬───────────────────┐
+  │ id         │ student_id  │ embedding_vector │ image_metadata    │
+  ├────────────┼─────────────┼──────────────────┼───────────────────┤
+  │ abc123...  │ 059337fa... │ [encrypted blob] │ {"photo_path":... │
+  └────────────┴─────────────┴──────────────────┴───────────────────┘
+
+┌───────────────────────────────────────────────────────────────────┐
+│ STORAGE ESTIMATES                                                  │
+└───────────────────────────────────────────────────────────────────┘
+
+  Students │ Photos (Disk) │ Embeddings (DB) │ Total
+  ─────────┼───────────────┼─────────────────┼───────
+      100  │     25 MB     │      1 MB       │  26 MB
+      500  │    125 MB     │      5 MB       │ 130 MB
+    1,000  │    250 MB     │     10 MB       │ 260 MB
+    5,000  │   1.25 GB     │     50 MB       │ 1.3 GB
+
+┌───────────────────────────────────────────────────────────────────┐
+│ WHY TWO STORAGE METHODS?                                           │
+└───────────────────────────────────────────────────────────────────┘
+
+  Profile Photos (Disk)          Face Embeddings (Database)
+  ─────────────────────         ───────────────────────────
+  ✅ Human viewing               ✅ Machine comparison
+  ✅ UI display                  ✅ Fast recognition (<50ms)
+  ✅ ID card printing            ✅ Privacy-preserving
+  ✅ Visual verification         ✅ Cannot reverse to photo
+  ✅ JPG format (50 KB)          ✅ Binary vector (2 KB)
+  ❌ Slow for recognition        ❌ Cannot display to humans
+
+┌───────────────────────────────────────────────────────────────────┐
+│ PRIVACY & SECURITY                                                 │
+└───────────────────────────────────────────────────────────────────┘
+
+✓ Face embeddings encrypted with AES-256-GCM
+✓ Cannot reverse embeddings back to original photo
+✓ Students must consent before photo capture
+✓ Access control - only authenticated professors can view
+✓ GDPR-compliant (embeddings are pseudonymized data)
+
+┌───────────────────────────────────────────────────────────────────┐
+│ TROUBLESHOOTING                                                    │
+└───────────────────────────────────────────────────────────────────┘
+
+❌ Photos not showing in table?
+   → Check: Path(student.photo_path).exists()
+   → Run: python scripts/add_photo_path_migration.py
+
+❌ Photos folder doesn't exist?
+   → Auto-created during first student registration
+   → Manual: mkdir photos\students\ROLLNUMBER
+
+❌ Profile photo missing?
+   → Check: photos\students\ROLLNUMBER\profile.jpg
+   → Re-capture student photos if needed
+
+┌───────────────────────────────────────────────────────────────────┐
+│ TEST IT NOW!                                                       │
+└───────────────────────────────────────────────────────────────────┘
+
+1. Login: admin@attendance.system / Admin123
+2. Click "Add Student" button
+3. Enter student details
+4. Capture 5 photos with camera
+5. Click "Save Student"
+6. Open Student Management → See profile photo thumbnail
+7. Check folder: photos\students\YOUR_ROLL_NUMBER\
+
+┌───────────────────────────────────────────────────────────────────┐
+│ KEY FILES                                                          │
+└───────────────────────────────────────────────────────────────────┘
+
+Photo capture:    gui/professor/add_student_wizard.py (line 786)
+Photo save:       gui/professor/add_student_wizard.py (line 820)
+Photo display:    gui/professor/student_management.py (line 370)
+Database model:   database/models.py (line 88 - photo_path column)
+Migration:        scripts/add_photo_path_migration.py
+
+┌───────────────────────────────────────────────────────────────────┐
+│ SUMMARY                                                            │
+└───────────────────────────────────────────────────────────────────┘
+
+When you capture 5 photos during student registration:
+
+  1. profile.jpg      → Displayed in Student Management table
+  2. photo_1.jpg      → Used for training recognition model
+  3. photo_2.jpg      → Used for training recognition model
+  4. photo_3.jpg      → Used for training recognition model
+  5. photo_4.jpg      → Used for training recognition model
+  6. photo_5.jpg      → Used for training recognition model
+
+  + 5 face embeddings → Stored encrypted in database for fast matching
+
+Result:
+  ✓ Fast recognition (embeddings)
+  ✓ Visual display (photos)
+  ✓ Privacy protection (encryption)
+  ✓ Complete audit trail (metadata)
+
+═══════════════════════════════════════════════════════════════════
+
+📚 Full Guide: PHOTO_STORAGE_GUIDE.md
+🆘 Support: Check logs/attendance_system.log

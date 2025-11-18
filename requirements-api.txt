@@ -1,0 +1,36 @@
+# FastAPI Backend Requirements
+# Smart Attendance System with React Frontend
+
+# Web Framework
+fastapi==0.115.0
+uvicorn[standard]==0.32.1
+python-multipart==0.0.12
+
+# Authentication & Security
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==5.0.0
+pyjwt==2.10.1
+
+# Database (existing)
+sqlalchemy==2.0.36
+alembic==1.14.0
+
+# Face Recognition (existing)
+opencv-python==4.11.0.86
+deepface==0.0.95
+tensorflow==2.20.0
+tf-keras==2.20.1
+numpy==2.2.4
+
+# Excel Export (existing)
+openpyxl==3.1.5
+
+# Utilities (existing)
+python-dotenv==1.0.1
+cryptography==46.0.3
+pydantic==2.10.6
+pydantic-settings==2.7.1
+
+# Logging
+python-json-logger==3.2.1

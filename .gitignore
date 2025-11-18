@@ -1,0 +1,124 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment Variables
+.env
+.env.local
+.env.production
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+attendance.db
+
+# Logs
+logs/
+*.log
+
+# Photos and media
+photos/
+uploads/
+
+# Data & Models
+data/student_images/
+data/frame_snapshots/
+data/exports/
+models/face_detector/*.pth
+models/face_detector/*.onnx
+models/face_recognizer/*.onnx
+models/face_recognizer/*.pth
+models/liveness_detector/*.pth
+models/faiss_index/*.faiss
+models/faiss_index/*.index
+
+# Node modules (React frontend)
+smart-attend-main/node_modules/
+smart-attend-main/dist/
+smart-attend-main/.vite/
+
+# PyQt GUI (old desktop version - not used in production)
+gui/
+
+# Test and check files
+test_*.py
+test-*.html
+check_*.py
+add_*.py
+
+# Docker volumes
+docker/volumes/
+
+# Keep directory structure
+!data/.gitkeep
+!models/face_detector/.gitkeep
+!models/face_recognizer/.gitkeep
+!models/liveness_detector/.gitkeep
+!models/faiss_index/.gitkeep
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# PyCharm
+.idea/
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Docker
+docker-compose.override.yml
